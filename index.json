@@ -3,25 +3,25 @@
     "name": "拷贝漫画",
     "fileName": "copy_manga.js",
     "key": "copy_manga",
-    "version": "1.4.13-debug1"
+    "version": "1.4.14-debug1"
   },
   {
     "name": "包子漫画",
     "fileName": "baozi.js",
     "key": "baozi",
-    "version": "1.1.7-debug1"
+    "version": "1.1.8-debug1"
   },
   {
     "name": "漫蛙吧",
     "fileName": "manwaba.js",
     "key": "manwaba",
-    "version": "1.0.6-debug1"
+    "version": "1.0.7-debug1"
   },
   {
     "name": "Komiic",
     "fileName": "komiic.js",
     "key": "Komiic",
-    "version": "1.0.6-debug1"
+    "version": "1.0.7-debug1"
   },
   {
     "name": "禁漫天堂",

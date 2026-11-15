@@ -4,7 +4,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga"
 
-    version = "1.4.13-debug1"
+    version = "1.4.14-debug1"
 
     minAppVersion = "1.6.0"
 
@@ -810,10 +810,17 @@ class CopyManga extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
+            options = options || []
+            // ranking 分支的 audience_type / date_type 取 options[0] / options[1]，
+            // 但 category.parts 里没有 optionList，App 传进来是空数组
+            //（原来会拼出 audience_type=undefined 直接失败），这里补空串。
+            let opt0 = options[0] === undefined ? "" : options[0]
+            let opt1 = options[1] === undefined ? "" : options[1]
+            let path;
             let category_url;
             // 分类-排行
             if (category === "排行" || param === "ranking") {
-                category_url = `${this.apiUrl}/api/v3/ranks?limit=30&offset=${(page - 1) * 30}&_update=true&type=1&audience_type=${options[0]}&date_type=${options[1]}`
+                category_url = `${this.apiUrl}/api/v3/ranks?limit=30&offset=${(page - 1) * 30}&_update=true&type=1&audience_type=${opt0}&date_type=${opt1}`
             } else {
                 // 分类-主题
                 if (category !== undefined && category !== null) {
@@ -821,19 +828,13 @@ class CopyManga extends ComicSource {
                     param = CopyManga.category_param_dict[category] || "";
                 }
                 options = options.map(e => e.replace("*", "-"))
-                category_url = `${this.apiUrl}/api/v3/comics?limit=30&offset=${(page - 1) * 30}&ordering=${options[1]}&theme=${param}&top=${options[0]}`
+                category_url = `${this.apiUrl}/api/v3/comics?limit=30&offset=${(page - 1) * 30}&ordering=${opt1}&theme=${param}&top=${opt0}`
             }
 
 
-            let res = await this.networkGet(
-                category_url,
-                this.headers
-            )
-            if (res.status !== 200) {
-                throw `Invalid status code: ${res.status}`
-            }
-
-            let data = JSON.parse(res.body)
+            // 这两个接口也会被 210 风控，走统一重试 + 换线路
+            // 注意 requestResults 返回的已经是 results 层，下面按 results.list 取
+            let data = { results: await this.requestResults(category_url.substring(this.apiUrl.length)) }
 
             function parseComic(comic) {
                 //判断是否是漫画排名格式
@@ -887,7 +888,7 @@ class CopyManga extends ComicSource {
 
             return {
                 comics: data["results"]["list"].map(parseComic),
-                maxPage: (data["results"]["total"] - (data["results"]["total"] % 21)) / 21 + 1
+                maxPage: Math.ceil(data["results"]["total"] / 30)
             }
         },
         optionList: [
@@ -1003,7 +1004,7 @@ class CopyManga extends ComicSource {
 
             return {
                 comics: data["results"]["list"].map(parseComic),
-                maxPage: (data["results"]["total"] - (data["results"]["total"] % 21)) / 21 + 1
+                maxPage: Math.ceil(data["results"]["total"] / 30)
             }
         },
         optionList: [
@@ -1093,7 +1094,7 @@ class CopyManga extends ComicSource {
 
             return {
                 comics: data["results"]["list"].map(parseComic),
-                maxPage: (data["results"]["total"] - (data["results"]["total"] % 21)) / 21 + 1
+                maxPage: Math.ceil(data["results"]["total"] / 30)
             }
         }
     }

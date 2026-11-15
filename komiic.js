@@ -6,7 +6,7 @@ class Komiic extends ComicSource {
     // 唯一标识符
     key = "Komiic"
 
-    version = "1.0.6-debug1"
+    version = "1.0.7-debug1"
 
     minAppVersion = "1.0.0"
 
@@ -106,6 +106,9 @@ class Komiic extends ComicSource {
     }
 
     async queryComics(query) {
+        // 记下当前页，用于推断 maxPage（接口不返回总数）
+        let _pg = (query.variables && query.variables.pagination) || {}
+        this._lastPage = Math.floor((_pg.offset || 0) / (_pg.limit || 30)) + 1
         let operationName = query["operationName"]
         let json = await this.queryJson(query)
 
@@ -153,9 +156,13 @@ class Komiic extends ComicSource {
         }
 
         return {
-            comics: json.data[operationName].map(parseComic),
+            comics: (json.data[operationName] || []).map(parseComic),
             // 没找到最大页数的接口
-            maxPage: null
+            // 接口没有总数：拿满一页就认为还有下一页（短页即最后一页）
+            maxPage:
+                (json.data[operationName] || []).length >= 30
+                    ? this._lastPage + 1
+                    : this._lastPage
         }
     }
 

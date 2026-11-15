@@ -8,7 +8,7 @@ class ManWaBa extends ComicSource {
   // unique id of the source
   key = "manwaba";
 
-  version = "1.0.6-debug1";
+  version = "1.0.7-debug1";
 
   minAppVersion = "1.4.0";
 
@@ -43,6 +43,9 @@ class ManWaBa extends ComicSource {
     "svip.mhttu.cc",
     "tu.mwtuwu.cc",
     "www.mwtuwu.cc",
+    // 分类页的封面直接给了裸 IP + 端口（52.128.238.250:5367），同一路径在
+    // tu.mhttu.cc 上可用，统一改写到那里
+    "52.128.238.250:5367",
   ];
 
   // 图片被站点加密：AES-256-CBC，key = BaseUtil.AES_KEY（/static/assets/js/base.js），
@@ -341,17 +344,11 @@ class ManWaBa extends ComicSource {
   };
 
   /// category comic loading related
+  // 站点 API 的分类接口（POST /api/cate）已经 405，改抓网页版分类页。
+  // 网页结构：#dataList section .item，分页信息在 totalPages: N
   categoryComics = {
-    /**
-     * load comics of a category
-     * @param category {string} - category name
-     * @param param {string?} - category param
-     * @param options {string[]} - options from optionList
-     * @param page {number} - page number
-     * @returns {Promise<{comics: Comic[], maxPage: number}>}
-     */
     load: async (category, param, options, page) => {
-      let pathMap = {
+      const pathMap = {
         "": "/cate",
         "热血": "/cate/hotblooded",
         "玄幻": "/cate/xuanhuan",
@@ -369,83 +366,84 @@ class ManWaBa extends ComicSource {
         "爆笑": "/cate/hilarious",
         "少年": "/cate/youth",
         "系统": "/cate/system",
-        "BL": "/cate/bl",
+        BL: "/cate/bl",
         "韩漫": "/cate/manhwa",
         "完整版": "/cate/fullversion",
         "19r": "/cate/19plus",
         "台版": "/cate/taiwanver",
       };
-      let url = this.api + pathMap[param] || "/cate";
-      let payload = JSON.stringify({
-        page: {
-          page: page,
-          pageSize: 10,
-        },
-        category: "comic",
-        sort: parseInt(options[2]),
-        comic: {
-          status: parseInt(options[0] == "2" ? -1 : options[0]),
-          day: parseInt(options[1]),
-          tag: param,
-        },
-        video: {
-          year: 0,
-          typeId: 0,
-          typeId1: 0,
-          area: "",
-          lang: "",
-          status: -1,
-          day: 0,
-        },
-        novel: {
-          status: -1,
-          day: 0,
-          sortId: 0,
-        },
-      });
+      const path = pathMap[param] || "/cate";
+      const status = options && options[0] !== undefined ? String(options[0]) : "2";
+      const day = options && options[1] !== undefined ? String(options[1]) : "0";
+      let qs = [`page=${page}`];
+      if (status !== "2" && status !== "") qs.push(`status=${status}`);
+      if (day !== "0" && day !== "") qs.push(`day=${day}`);
+      const url = `https://${this.apiHost}${path}?${qs.join("&")}`;
 
-      let data = await this.fetchJson(url, {
-        method: "POST",
-        payload,
-      }).then((res) => res.data.list);
-
-      function parseComic(comic) {
-        return new Comic({
-          id: comic.url.split("/").pop(),
-          title: comic.title,
-          subTitle: comic.author,
-          cover: comic.pic,
-          tags: comic.tags.split(","),
-          description: comic.intro,
-          status: comic.status == 0 ? "连载中" : "已完结",
-        });
+      let res = null;
+      let lastError = null;
+      for (let host of ManWaBa.apiHostCandidates) {
+        try {
+          res = await Network.get(url.replace(`//${this.apiHost}/`, `//${host}/`), {
+            "User-Agent": ManWaBa.webUserAgent,
+          });
+          if (res.status === 200 && String(res.body).indexOf("dataList") >= 0) {
+            this._apiHost = host;
+            break;
+          }
+          lastError = `状态码 ${res.status}`;
+          res = null;
+        } catch (e) {
+          lastError = String(e);
+        }
       }
-      return {
-        comics: data.map(parseComic),
-        maxPage: 100,
-      };
+      if (!res) {
+        throw `漫蛙分类页加载失败(${lastError || "所有域名都不可用"})`;
+      }
+
+      const doc = new HtmlDocument(res.body);
+      const comics = doc
+        .querySelectorAll("#dataList section .item")
+        .map((el) => {
+          const link = el.querySelector("a");
+          const href = (link && link.attributes && link.attributes["href"]) || "";
+          const id = (href.match(/\/comic\/(\d+)/) || [])[1] || "";
+          const coverEl = el.querySelector(".thumb_img");
+          const cover =
+            (coverEl && coverEl.attributes &&
+              (coverEl.attributes["data-src"] || coverEl.attributes["src"])) ||
+            "";
+          const titleEl = el.querySelector(".title");
+          const descEl = el.querySelector(".desc");
+          let tags = [];
+          const badgeEl = el.querySelector(".badge");
+          if (badgeEl) {
+            tags = badgeEl
+              .querySelectorAll("span")
+              .map((e) => e.text.trim())
+              .filter((t) => t && t !== "暂无");
+          }
+          return new Comic({
+            id: String(id),
+            title: titleEl ? titleEl.text.trim() : "",
+            cover: this.fixImageUrl(cover),
+            tags: tags,
+            description: descEl ? descEl.text.trim() : "",
+          });
+        })
+        .filter((c) => c.id !== "");
+
+      let maxPage = 1;
+      const m = String(res.body).match(/totalPages:\s*(\d+)/);
+      if (m) {
+        maxPage = parseInt(m[1]);
+      }
+      doc.dispose();
+      if (comics.length === 0) {
+        throw "漫蛙分类页没有解析到漫画（站点可能改版）";
+      }
+      return { comics: comics, maxPage: maxPage };
     },
-    // provide options for category comic loading
-    optionList: [
-      {
-        options: ["2-全部", "0-连载中", "1-已完结"],
-      },
-      {
-        options: [
-          "0-全部",
-          "1-周一",
-          "2-周二",
-          "3-周三",
-          "4-周四",
-          "5-周五",
-          "6-周六",
-          "7-周日",
-        ],
-      },
-      {
-        options: ["0-更新", "1-新作", "2-畅销", "3-热门", "4-收藏"],
-      },
-    ],
   };
 
   /// search related

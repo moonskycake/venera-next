@@ -5,7 +5,7 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.1.7-debug1";
+  version = "1.1.8-debug1";
 
   minAppVersion = "1.0.0";
 
@@ -307,14 +307,15 @@ class Baozi extends ComicSource {
   /// 分类漫画页面, 即点击分类标签后进入的页面
   categoryComics = {
     load: async (category, param, options, page) => {
+      // options 为空时不能拼出 region=undefined（接口会返回错误 JSON）
+      let region = options && options[0] !== undefined ? options[0] : "all";
+      let state = options && options[1] !== undefined ? options[1] : "all";
       let res = await this.request(
-        `/api/bzmhq/amp_comic_list?type=${param}&region=${options[0]}&state=${options[1]}&filter=%2a&page=${page}&limit=36&language=${this.lang}&__amp_source_origin=https://${this.lang}.${this.domain}`
+        `/api/bzmhq/amp_comic_list?type=${param}&region=${region}&state=${state}&filter=%2a&page=${page}&limit=36&language=${this.lang}&__amp_source_origin=https://${this.lang}.${this.domain}`
       );
-      let maxPage = null;
       let json = JSON.parse(res.body);
-      if (!json.next) {
-        maxPage = page;
-      }
+      // 有 next 就说明还有下一页（原来这里写反了，有 next 时反而返回 null）
+      let maxPage = json.next ? page + 1 : page;
       return {
         comics: json.items.map((e) => this.parseJsonComic(e)),
         maxPage: maxPage,
