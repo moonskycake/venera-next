@@ -4,7 +4,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga"
 
-    version = "1.4.14-debug1"
+    version = "1.4.15-debug1"
 
     minAppVersion = "1.6.0"
 
@@ -348,6 +348,7 @@ class CopyManga extends ComicSource {
             }
         }
         let lastError = "";
+        let lastStatus = 0;
         for (let i = 0; i < tries; i++) {
             let skip = this._hostSkip || 0;
             let host = hosts[(i + skip) % hosts.length];
@@ -369,16 +370,18 @@ class CopyManga extends ComicSource {
                 }
                 lastError = "空数据";
             } else {
+                lastStatus = res.status;
                 lastError = `状态码 ${res.status}`;
                 let asked = CopyManga.waitTimeFrom(res.body);
                 if (asked > wait) {
                     wait = Math.min(asked, 15000);
                 }
             }
-            // 风控(210)时不要干等：下一轮换的可能是别的线路，立刻试；只有同一线路重试才等待
+            // 换线路可以立刻试，但 210 是「按 IP 计数」的频控：
+            // 连续换线路猛打会更像攻击，所以命中 210 时无论换不换线路都先退避。
             if (i < tries - 1) {
                 let nextHost = hosts[(i + 1 + (this._hostSkip || 0)) % hosts.length];
-                if (nextHost === host) {
+                if (nextHost === host || lastStatus === 210) {
                     await new Promise((resolve) => setTimeout(resolve, wait));
                 }
             }

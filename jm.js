@@ -7,7 +7,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.2-debug1"
+    version = "1.4.3-debug1"
 
     minAppVersion = "1.5.0"
 
@@ -21,7 +21,7 @@ class JM extends ComicSource {
     dailyCheckInInProgress = false
 
     static fallbackServers = [
-        "www.cdnhjk.net",
+        "www.cdnbtd.cc",
         "www.cdnutc.cc",
         "www.cdngwc.net",
         "www.cdngwc.club",
@@ -199,7 +199,9 @@ class JM extends ComicSource {
         }
         if (res && res.status === 200) {
             try {
-                let data = this.convertData(await res.text(), domainSecret)
+                // news 文件开头带 UTF-8 BOM，不去掉 base64 解码会失败
+            let text = (await res.text()).replace(/^﻿/, "").trim()
+            let data = this.convertData(text, domainSecret)
                 let json = JSON.parse(data)
                 if (json && json["Server"]) {
                     title = "Update Success"
