@@ -7,7 +7,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.3-debug1"
+    version = "1.4.4-debug1"
 
     minAppVersion = "1.5.0"
 
@@ -349,7 +349,7 @@ class JM extends ComicSource {
         )
     }
 
-    async get(url) {
+    async get(url, parseResponse) {
         let path = String(url)
         let base = this.baseUrl
         if (path.indexOf("http") === 0) {
@@ -363,6 +363,7 @@ class JM extends ComicSource {
         for (let host of hosts) {
             try {
                 let result = await this.getOnce(`https://${host}${path}`)
+                if (parseResponse) result = parseResponse(result)
                 this._workingHost = host
                 return result
             } catch (e) {
@@ -956,9 +957,17 @@ class JM extends ComicSource {
          * @returns {Promise<{images: string[]}>}
          */
         loadEp: async (comicId, epId) => {
-            let res = await this.get(`${this.baseUrl}/chapter?id=${epId}`);
-            let data = JSON.parse(res)
-            let images = data.images.map((e) => this.getImageUrl(epId, e))
+            let imageNames = await this.get(`${this.baseUrl}/chapter?id=${epId}`, (res) => {
+                let data = JSON.parse(res)
+                let names = Array.isArray(data?.images)
+                    ? data.images.filter((name) => typeof name === "string" && name.trim())
+                    : []
+                if (names.length === 0) {
+                    throw "域名不可用（章节没有返回图片）"
+                }
+                return names
+            })
+            let images = imageNames.map((name) => this.getImageUrl(epId, name))
             return {
                 images: images
             }

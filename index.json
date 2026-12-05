@@ -9,13 +9,13 @@
     "name": "包子漫画",
     "fileName": "baozi.js",
     "key": "baozi",
-    "version": "1.1.8-debug1"
+    "version": "1.1.9-debug1"
   },
   {
     "name": "漫蛙吧",
     "fileName": "manwaba.js",
     "key": "manwaba",
-    "version": "1.0.7-debug1"
+    "version": "1.0.8-debug1"
   },
   {
     "name": "Komiic",
@@ -27,6 +27,6 @@
     "name": "禁漫天堂",
     "fileName": "jm.js",
     "key": "jm",
-    "version": "1.4.3-debug1"
+    "version": "1.4.4-debug1"
   }
 ]

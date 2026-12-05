@@ -8,7 +8,7 @@ class ManWaBa extends ComicSource {
   // unique id of the source
   key = "manwaba";
 
-  version = "1.0.7-debug1";
+  version = "1.0.8-debug1";
 
   minAppVersion = "1.4.0";
 
@@ -526,6 +526,7 @@ class ManWaBa extends ComicSource {
       chapterList.forEach((item) => {
         chapters.set(item.id.toString(), String(item.title));
       });
+      const updateDate = new Date(data.editTime * 1000);
 
       return new ComicDetails({
         title: String(data.title),
@@ -537,7 +538,9 @@ class ManWaBa extends ComicSource {
         },
         chapters,
         description: data.intro,
-        updateTime: new Date(data.editTime * 1000).toLocaleDateString(),
+        updateTime: data.editTime > 0 && Number.isFinite(updateDate.getTime())
+          ? updateDate.toISOString().slice(0, 10)
+          : undefined,
       });
     },
     /**

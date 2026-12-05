@@ -5,7 +5,7 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.1.8-debug1";
+  version = "1.1.9-debug1";
 
   minAppVersion = "1.0.0";
 
@@ -207,7 +207,8 @@ class Baozi extends ComicSource {
         let parts = document.querySelectorAll("div.index-recommend-items");
         let result = {};
         for (let part of parts) {
-          let title = part.querySelector("div.catalog-title").text.trim();
+          let title = part.querySelector(".catalog-title")?.text.trim();
+          if (!title) continue;
           let comics = part
             .querySelectorAll("div.comics-card")
             .map((e) => this.parseComic(e));
@@ -427,9 +428,7 @@ class Baozi extends ComicSource {
       let title = document.querySelector("h1.comics-detail__title").text.trim();
       let cover = document.querySelector("div.l-content > div > div > amp-img")
         .attributes["src"];
-      let author = document
-        .querySelector("h2.comics-detail__author")
-        .text.trim();
+      let author = document.querySelector(".comics-detail__author")?.text.trim();
       let tags = document
         .querySelectorAll("div.tag-list > span")
         .map((e) => e.text.trim());
@@ -514,7 +513,7 @@ class Baozi extends ComicSource {
         cover: cover,
         description: description,
         tags: {
-          作者: [author],
+          作者: author ? [author] : [],
           标签: tags,
         },
         chapters: chapters,
