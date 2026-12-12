@@ -8,7 +8,7 @@ class ManWaBa extends ComicSource {
   // unique id of the source
   key = "manwaba";
 
-  version = "1.0.8-debug1";
+  version = "1.0.9-debug1";
 
   minAppVersion = "1.4.0";
 
@@ -17,9 +17,9 @@ class ManWaBa extends ComicSource {
 
   // 接口域名：mwuu.cc 已停用（部分网络 DNS 直接失败，其余会 301 跳到 manwaxu.cc）
   // 这里保留候选列表 + 自动切换，站点再换域名时只需在设置里改一项。
-  static defaultApiHost = "manwaxu.cc";
+  static defaultApiHost = "manwacs.cc";
 
-  static apiHostCandidates = ["manwaxu.cc", "mwuu.cc"];
+  static apiHostCandidates = ["manwacs.cc", "manwaxu.cc", "mwuu.cc"];
 
   // 图片源（接口要求显式传入，站点换图床时需要改这里）
   static defaultImageSource = "https://tu.mhttu.cc";
@@ -121,10 +121,11 @@ class ManWaBa extends ComicSource {
       title: "接口域名",
       type: "select",
       options: [
+        { value: "manwacs.cc" },
         { value: "manwaxu.cc" },
         { value: "mwuu.cc" },
       ],
-      default: "manwaxu.cc",
+      default: "manwacs.cc",
     },
     image_source: {
       title: "图床地址",

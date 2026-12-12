@@ -5,7 +5,7 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.1.9-debug1";
+  version = "1.1.10-debug1";
 
   minAppVersion = "1.0.0";
 
@@ -38,8 +38,6 @@ class Baozi extends ComicSource {
       type: "select",
       options: [
         { value: "as-rsa1-usla.baozicdn.com" },
-        { value: "ascn-a3.bzcdn.net" },
-        { value: "asgb-a3.bzcdn.net" },
         { value: "as.baozimh.com" },
         { value: "s1.baozicdn.com" },
         { value: "", text: "默认" },
