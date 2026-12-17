@@ -28,5 +28,17 @@
     "fileName": "jm.js",
     "key": "jm",
     "version": "1.4.4-debug1"
+  },
+  {
+    "name": "ehentai",
+    "key": "ehentai",
+    "version": "1.2.0",
+    "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@a04e05591f7832f7166d6660546613c114d6738a/ehentai.js"
+  },
+  {
+    "name": "漫画柜",
+    "key": "ManHuaGui",
+    "version": "1.2.1",
+    "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@a04e05591f7832f7166d6660546613c114d6738a/manhuagui.js"
   }
 ]
